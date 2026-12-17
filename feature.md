@@ -55,7 +55,7 @@
 - OCI workload images for OpenShell sandboxes - (implemented: base, generic, go)
 - OpenShell-native configuration assets - (implemented: profiles, policies)
 - Port of the sbx-images kit set - (implemented: skills, ai-tools, mise, go)
-- Multi-arch output: linux/amd64, linux/arm64 - (planned)
+- Multi-arch output: linux/amd64, linux/arm64 - (implemented)
 
 ## Usage Model
 
@@ -391,7 +391,6 @@
 
 ## Verification Limits
 
-- Multi-arch output - (blocked: build host has no arm64/QEMU)
 - Kubernetes gateway - (blocked: no Kubernetes cluster)
 - Inference via attached provider - (blocked: real provider credentials)
 - Provider readiness check - (blocked: real provider credentials)
