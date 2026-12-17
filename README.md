@@ -107,6 +107,35 @@ openshell policy set <sandbox-name> --policy policy.yaml --wait
 - The Serena dashboard (`generic` and above) binds `127.0.0.1:24282`; forward
   the port on demand.
 
+## Kubernetes gateway
+
+The images and templates are compute-driver agnostic: the same tags run on a
+gateway backed by Docker, Podman or Kubernetes. On Kubernetes the cluster must
+be able to pull the image (push it to `ghcr.io` or to a registry the cluster can
+reach), and `--cpu`/`--memory` map to the sandbox pod resources. Templates
+created by `scripts/templates.sh` work unchanged. GPU scheduling is not
+supported by these images. Gateway deployment (Helm, operator) is out of scope;
+see the OpenShell documentation.
+
+## Updating images
+
+A published tag can move, but a running sandbox keeps its image until it is
+stopped and updated through the gateway API:
+
+1. `openshell sandbox stop <name>` and wait for the `Stopped` phase.
+2. Read the sandbox with `GetSandbox` and keep its `resource_version`.
+3. Call `openshell.v1.SandboxUpdates/UpdateSandbox` with the new image (use an
+   immutable digest or a fresh version tag) and the expected resource version.
+   There is no `sandbox update` CLI command in OpenShell 0.1.13.
+4. `openshell sandbox start <name>` launches the updated workload.
+
+Constraints: the update keeps the sandbox ID and the `/sandbox` workspace and
+does not reseed it from the new image. The Docker driver supports image-only
+updates and requires `persist_workspace = true`, locally cached source and
+target images, no image-declared volumes, and an explicit numeric
+`USER UID:GID` matching the recorded workload identity. Kubernetes also accepts
+command and environment changes. Metadata-only updates work on every driver.
+
 ## Building locally
 
 Tooling is managed by [mise](https://mise.jdx.dev); the variant matrix in

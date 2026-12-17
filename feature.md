@@ -68,7 +68,7 @@
 - Kubernetes gateway - (planned)
 - Detached agent service: `--detach` - (implemented)
 - Non-interactive command: `openshell sandbox exec -- <command>` - (implemented)
-- Port forward: `--forward 44444` - (planned)
+- Port forward: `--forward 44444` - (implemented: forward start/stop)
 - Custom compute sizing: `--cpu`, `--memory` - (implemented)
 - GPU support: `--gpu` - (not planned)
 - BYOC: local build then `--from <tag>` - (implemented)
@@ -92,9 +92,9 @@
 ### Ports and Services
 
 - Agent UI/API on port 44444 - (implemented: server)
-- Serena dashboard on port 24282, forwarded on demand - (planned)
+- Serena dashboard on port 24282, forwarded on demand - (implemented: dashboard on 127.0.0.1)
 - Service exposure via `openshell service expose` - (implemented: command)
-- `--expose` at create time - (planned)
+- `--expose` at create time - (implemented)
 
 ### Image Updates
 
