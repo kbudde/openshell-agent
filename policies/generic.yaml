@@ -1,0 +1,149 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# OpenShell sandbox policy for the "generic" variant: the base agent runtime
+# plus AI tools (uv, Serena), mise and the vendored agent skills.
+#
+#   openshell policy lint policies/generic.yaml
+#   openshell sandbox create --name dev --from openshell-agent:generic --policy policies/generic.yaml
+#
+# Filesystem access mirrors the OpenShell restrictive default plus the
+# baseline paths a networked sandbox needs; mise data and uv/Serena tooling
+# live under the /sandbox workspace (include_workdir). Process identity is
+# left to the compute driver. Network access is enforced;
+# policies/generic-audit.yaml logs violations instead.
+
+version: 1
+
+# Read-only system paths for shared libraries, DNS, CA certificates and
+# container limits; read-write scratch space and the /sandbox workspace.
+filesystem_policy:
+  include_workdir: true
+  read_only:
+    - /bin
+    - /usr
+    - /lib
+    - /etc
+    - /proc
+    - /dev/urandom
+    - /var/log
+    - /sys/fs/cgroup
+  read_write:
+    - /tmp
+    - /dev/null
+
+# Best effort matches the OpenShell default: run without the filesystem rules
+# (and log a finding) if Landlock cannot be applied.
+landlock:
+  compatibility: best_effort
+
+network_policies:
+  # OpenCode model gateway and the model catalog it reads at startup.
+  opencode_gateway:
+    endpoints:
+      - host: opencode.ai
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-write
+      - host: models.dev
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+    binaries:
+      - path: /usr/local/bin/opencode
+
+  # npm registry: OpenCode and mise install plugins, language servers and
+  # Node-based tools from here. allow_encoded_slash is required for scoped
+  # packages (@scope/name); npm scripts run as the Node interpreter.
+  npm_registry:
+    endpoints:
+      - host: registry.npmjs.org
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+        allow_encoded_slash: true
+    binaries:
+      - path: /usr/local/bin/opencode
+      - path: /usr/local/bin/node
+
+  # Python package sources for uv, Serena and OpenCode tooling. uv is
+  # installed system-wide or into the workspace's user prefix.
+  python_packages:
+    endpoints:
+      - host: pypi.org
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+      - host: files.pythonhosted.org
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+    binaries:
+      - path: /usr/local/bin/opencode
+      - path: /usr/local/bin/uv
+
+  # GitHub REST and GraphQL API, read-only: repository writes would need an
+  # explicit policy change.
+  github_api:
+    endpoints:
+      - host: api.github.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+      - host: api.github.com
+        port: 443
+        path: /graphql
+        protocol: graphql
+        enforcement: enforce
+        access: read-only
+    binaries:
+      - path: /usr/bin/curl
+      - path: /usr/local/bin/opencode
+
+  # GitHub content delivery: raw files, release assets and their redirect
+  # target. mise downloads tool archives from these hosts.
+  github_content:
+    endpoints:
+      - host: raw.githubusercontent.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+      - host: release-assets.githubusercontent.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+      - host: objects.githubusercontent.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+    binaries:
+      - path: /usr/bin/curl
+      - path: /usr/local/bin/opencode
+      - path: /usr/local/bin/mise
+
+  # Git smart HTTP to GitHub: clone and fetch (git-upload-pack) are allowed,
+  # push (git-receive-pack) is not. mise installs Git-sourced tools here.
+  github_git:
+    endpoints:
+      - host: github.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow: { method: GET, path: "**" }
+          - allow: { method: HEAD, path: "**" }
+          - allow: { method: OPTIONS, path: "**" }
+          - allow: { method: POST, path: "/**/git-upload-pack" }
+    binaries:
+      - path: /usr/bin/git
+      - path: /usr/bin/curl
+      - path: /usr/local/bin/mise

@@ -1,0 +1,33 @@
+{
+  "skills": {
+    "debug-inference": {
+      "commit": "8638f2aa25a552b701ce9ad318fdc20b473a9c03",
+      "computedHash": "82d4cb6b81677450d22796c8374ead9605d83f3051c93945d75192d2c38692d1",
+      "skillPath": "skills/debug-inference/SKILL.md",
+      "source": "ai-openshell/openshell",
+      "sourceType": "github"
+    },
+    "debug-openshell-cluster": {
+      "commit": "8638f2aa25a552b701ce9ad318fdc20b473a9c03",
+      "computedHash": "b7b4b2011dc9499d5e5653462ba06ca4aba7a818308066f30f23f0d6f105a7b6",
+      "skillPath": "skills/debug-openshell-cluster/SKILL.md",
+      "source": "ai-openshell/openshell",
+      "sourceType": "github"
+    },
+    "generate-sandbox-policy": {
+      "commit": "8638f2aa25a552b701ce9ad318fdc20b473a9c03",
+      "computedHash": "e89abe369ede3cfb04ec53c3fb842a63d7e96d9ab2218d967359dacf08d0a305",
+      "skillPath": "skills/generate-sandbox-policy/SKILL.md",
+      "source": "ai-openshell/openshell",
+      "sourceType": "github"
+    },
+    "openshell-cli": {
+      "commit": "8638f2aa25a552b701ce9ad318fdc20b473a9c03",
+      "computedHash": "e2bd50aba049d22c506219bb54383b85e4bb62cb1f605d629b9b9f0987bf02b3",
+      "skillPath": "skills/openshell-cli/SKILL.md",
+      "source": "ai-openshell/openshell",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

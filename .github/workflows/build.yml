@@ -1,0 +1,229 @@
+name: Build
+
+on: # yamllint disable-line rule:truthy
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["*-v*"]
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE: kbudde/openshell-agent
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      variants: ${{ steps.plan.outputs.variants }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install tools
+        uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+        with:
+          # A publishing workflow must not consume caches writable by PRs.
+          cache: false
+
+      - name: Fetch base branch
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+
+      - name: Resolve variants to build
+        id: plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          all="$(yq -r '.variants | keys[]' variants.yaml)"
+          if [ "$REF_TYPE" = "tag" ]; then
+            affected="${REF_NAME%%-v*}"
+          elif [ "$EVENT_NAME" = "pull_request" ]; then
+            affected="$(scripts/discover-images.sh --changed "origin/${BASE_REF}")"
+          elif [ "$EVENT_NAME" = "push" ] && [ -n "${BEFORE:-}" ] && ! grep -qE '^0+$' <<<"$BEFORE" && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            affected="$(scripts/discover-images.sh --changed "$BEFORE")"
+          else
+            affected="$all"
+          fi
+          selected=""
+          for variant in $all; do
+            if grep -qxF "$variant" <<<"$affected"; then
+              selected+="${variant}"$'\n'
+            fi
+          done
+          variants="$(printf '%s' "$selected" | jq -Rsc 'split("\n") | map(select(. != ""))')"
+          echo "variants=$variants" >> "$GITHUB_OUTPUT"
+          echo "Variants: $variants"
+
+  build:
+    name: Build ${{ matrix.variant }}
+    needs: plan
+    if: needs.plan.outputs.variants != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      packages: write
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: ${{ fromJSON(needs.plan.outputs.variants) }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Install tools
+        uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+        with:
+          # A publishing workflow must not consume caches writable by PRs.
+          cache: false
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to ghcr.io
+        if: github.event_name == 'push'
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Resolve version and tags
+        id: meta
+        env:
+          VARIANT: ${{ matrix.variant }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ "$REF_TYPE" = "tag" ]; then
+            version="${REF_NAME#"${VARIANT}"-v}"
+          else
+            version="$(scripts/version.sh "$VARIANT")"
+          fi
+          # Publish only on a version bump: a tag push, or a main push whose
+          # HEAD carries the release tag <variant>-v<version>.
+          publish=false
+          if [ "$EVENT_NAME" = "push" ]; then
+            if [ "$REF_TYPE" = "tag" ] || grep -qxF "${VARIANT}-v${version}" <<<"$(git tag --points-at HEAD)"; then
+              publish=true
+            fi
+          fi
+          tags="${REGISTRY}/${IMAGE}:${VARIANT}"
+          if [ "$publish" = true ]; then
+            tags+=$'\n'"${REGISTRY}/${IMAGE}:${VARIANT}-v${version}"
+          fi
+          platforms="linux/amd64"
+          if [ "$publish" = true ] || [ "$EVENT_NAME" != "pull_request" ]; then
+            platforms="linux/amd64,linux/arm64"
+          fi
+          outputs="type=cacheonly"
+          if [ "$publish" = true ]; then
+            outputs=""
+          fi
+          {
+            echo "version=${version}"
+            echo "publish=${publish}"
+            echo "platforms=${platforms}"
+            echo "outputs=${outputs}"
+            echo "base_image=$(yq -r '.base_image' variants.yaml)"
+            echo "tags<<EOF"
+            echo "$tags"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+          echo "version=${version} publish=${publish} platforms=${platforms}"
+
+      - name: Render Dockerfile
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: scripts/render-dockerfiles.sh "$VARIANT"
+
+      # Every rendered Dockerfile contains the full layer chain, so CI builds a
+      # variant from the root base image instead of a locally built parent.
+      - name: Build ${{ matrix.variant }}
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: build/${{ matrix.variant }}/Dockerfile
+          platforms: ${{ steps.meta.outputs.platforms }}
+          push: ${{ steps.meta.outputs.publish }}
+          outputs: ${{ steps.meta.outputs.outputs }}
+          tags: ${{ steps.meta.outputs.tags }}
+          build-args: |
+            BASE_IMAGE=${{ steps.meta.outputs.base_image }}
+            VERSION=${{ steps.meta.outputs.version }}
+            REVISION=${{ github.sha }}
+            SOURCE_URL=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=${{ matrix.variant }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.variant }}
+
+      - name: Scan image
+        id: scan
+        if: steps.meta.outputs.publish == 'true'
+        uses: aquasecurity/trivy-action@f9424c10c36e288d5fa79bd3dfd1aeb2d6eae808 # v0.33.0
+        with:
+          scan-type: image
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ matrix.variant }}-v${{ steps.meta.outputs.version }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          format: sarif
+          limit-severities-for-sarif: true
+          output: trivy-${{ matrix.variant }}.sarif
+
+      # Runs after a failing scan too, so findings reach code scanning even
+      # when the vulnerability gate fails the job.
+      - name: Upload SARIF
+        if: ${{ !cancelled() && steps.meta.outputs.publish == 'true' && hashFiles(format('trivy-{0}.sarif', matrix.variant)) != '' }}
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: trivy-${{ matrix.variant }}.sarif
+          category: trivy-${{ matrix.variant }}
+
+      - name: Generate SBOM
+        if: steps.meta.outputs.publish == 'true'
+        uses: aquasecurity/trivy-action@f9424c10c36e288d5fa79bd3dfd1aeb2d6eae808 # v0.33.0
+        with:
+          scan-type: image
+          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ matrix.variant }}-v${{ steps.meta.outputs.version }}
+          format: spdx-json
+          output: sbom-${{ matrix.variant }}.spdx.json
+
+      - name: Upload SBOM
+        if: steps.meta.outputs.publish == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sbom-${{ matrix.variant }}-v${{ steps.meta.outputs.version }}
+          path: sbom-${{ matrix.variant }}.spdx.json
+          if-no-files-found: error
+          retention-days: 90

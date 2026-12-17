@@ -1,0 +1,7 @@
+pre-commit:
+  parallel: true
+  commands:
+    lint:
+      run: mise run lint
+    fmt-check:
+      run: mise run fmt-check

@@ -1,0 +1,29 @@
+# Variant matrix shared by mise tasks, scripts and CI.
+#
+# A variant inherits the layer chain of its parent (`extends`) and appends its
+# own layers in order. The first variant must not extend anything; every layer
+# is a directory under layers/ with a Dockerfile fragment and optional files/.
+registry: ghcr.io
+namespace: kbudde
+image: openshell-agent
+base_image: nvcr.io/nvidia/base/ubuntu:24.04
+variants:
+  base:
+    description: OpenCode agent runtime with OpenShell configuration
+    layers: [base]
+  generic:
+    description: base plus AI tools, mise and the vendored agent skills
+    extends: base
+    layers: [ai-tools, mise, skills]
+  go:
+    description: generic plus the Go toolchain
+    extends: generic
+    layers: [go]
+  rust:
+    description: generic plus the Rust toolchain
+    extends: generic
+    layers: [rust]
+  full:
+    description: generic plus Go and Rust
+    extends: generic
+    layers: [go, rust]

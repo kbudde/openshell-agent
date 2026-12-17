@@ -1,0 +1,5 @@
+build/
+.openshell/
+.serena/
+.tmp-openshell-infra.md
+node_modules/

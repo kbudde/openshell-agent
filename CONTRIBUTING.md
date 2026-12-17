@@ -1,0 +1,134 @@
+# Contributing
+
+Thanks for helping improve the OpenShell agent images. This guide covers the
+repository workflow; `AGENTS.md` summarizes the conventions coding agents must
+follow.
+
+## Prerequisites
+
+- [mise](https://mise.jdx.dev) for the pinned toolchain (`mise.toml`).
+- Docker with Buildx for local image builds.
+- The `openshell` CLI and a reachable gateway for template and sandbox smoke
+  tests.
+
+```bash
+mise run init   # install tools and git hooks
+```
+
+## Repository model
+
+- `variants.yaml` is the single source of truth for the variant matrix. It is
+  read by the scripts, mise tasks and CI.
+- `layers/<name>/` holds a Dockerfile fragment and optional `files/` that the
+  fragment copies into the image. Layered fragments are concatenated into a
+  generated Dockerfile; they are never built on their own.
+- `build/` contains the generated Dockerfiles and is gitignored. Never edit it.
+- Each variant has a directory (`base/`, `generic/`, `go/`, `rust/`, `full/`)
+  with `context.md` and `CHANGELOG.md`; policies live in `policies/`.
+
+### variants.yaml schema
+
+```yaml
+registry: ghcr.io
+namespace: kbudde
+image: openshell-agent
+base_image: nvcr.io/nvidia/base/ubuntu:24.04
+variants:
+  <name>:
+    description: one line shown in the image catalog
+    extends: <parent> # optional; inherits the parent's layer chain
+    layers: [<layer>, ...] # appended after the parent chain, in order
+```
+
+## Adding a layer
+
+1. Create `layers/<name>/Dockerfile` as a fragment:
+   - No `FROM` line; the fragment is appended to the variant's Dockerfile.
+   - Pin every external version in an `ARG` at the top and reference the `ARG`
+     in the `RUN` steps.
+   - Declare `ARG TARGETARCH` and branch on it when a download is
+     architecture-specific, so `linux/amd64` and `linux/arm64` both build.
+   - Never bake credentials, tokens or private URLs into a layer.
+   - End the fragment with `USER 1000:1000` (the `base` fragment additionally
+     sets the command and health check).
+2. Put files the fragment copies into `layers/<name>/files/`; copy them with
+   `COPY --chown=1000:1000`.
+3. Add the layer to the `layers:` list of every variant that should include it
+   in `variants.yaml`.
+4. Render and build the affected variants (see below).
+
+## Adding a variant
+
+1. Add an entry under `variants:` in `variants.yaml`, with `extends:` when the
+   variant reuses another variant's layers.
+2. Create `<variant>/context.md` (what it contains, when to use it) and
+   `<variant>/CHANGELOG.md` (Keep a Changelog header plus `## [Unreleased]`).
+3. Add a policy preset when the variant opens a new network surface:
+   `policies/<variant>.yaml` plus the audit twin `policies/<variant>-audit.yaml`.
+4. Regenerate the OpenShell templates with `mise run templates -- --apply`.
+5. Seed the release tag `<variant>-v0.1.0` when the variant is first released.
+
+## Build and test
+
+```bash
+mise run render                 # render build/<variant>/Dockerfile
+mise run build                  # every variant, in declaration order
+VARIANT=go mise run build:image  # one variant
+scripts/check-image.sh go       # metadata constraints + runtime probe
+```
+
+`scripts/check-image.sh` verifies `USER`, `VOLUME`, `WORKDIR` and the standard
+labels, then runs a probe inside the image (agent binary, config, login shell
+and the variant's toolchains).
+
+Smoke test in a real sandbox:
+
+```bash
+openshell sandbox create --from openshell-agent:<variant> --name test-<variant>
+openshell forward start 44444 test-<variant>
+curl -fsS http://127.0.0.1:44444/global/health
+openshell sandbox delete test-<variant>
+```
+
+## Lint, format and security
+
+```bash
+mise run lint       # hadolint, yamllint, shellcheck, actionlint, markdownlint
+mise run fmt-check  # shfmt + prettier, no writes
+mise run format     # write formatting fixes
+mise run security   # trivy fs, gitleaks, zizmor
+mise run check      # lint + fmt-check + security
+```
+
+CI runs the same commands in `.github/workflows/lint.yml` and
+`.github/workflows/security.yml`.
+
+## Commit conventions
+
+Use [Conventional Commits](https://www.conventionalcommits.org/). The scope is
+the variant name when the change targets one variant, for example:
+
+```text
+feat(go): add golangci-lint to the Go layer
+fix(rust): put the cargo registry cache under /sandbox/.cache
+docs(readme): document the Serena dashboard port
+chore(ci): pin trivy-action
+```
+
+Shared changes use a component scope (`ci`, `scripts`, `docs`, `deps`). Pull
+request titles follow the same convention. Mark breaking changes with `!`
+(`feat(generic)!: ...`) and explain the migration in the body.
+
+## Release flow
+
+- Each variant is versioned independently with semver; there is no shared
+  repository version.
+- Release tags are `<variant>-v<semver>` (for example `go-v0.2.0`).
+  `scripts/version.sh <variant>` prints the highest released version.
+- `CHANGELOG.md` per variant is generated by git-cliff from the conventional
+  commits that touch that variant.
+- A version bump means: update the variant changelog, commit, and push the tag.
+- CI publishes `<variant>` and `<variant>-v<semver>` only when the version tag
+  is part of the build. Without a bump, images are built but not published.
+- There is no `latest` tag; use `<variant>` for the newest release of a
+  variant.

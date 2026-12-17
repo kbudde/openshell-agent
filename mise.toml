@@ -1,0 +1,114 @@
+[tools]
+actionlint = "latest"
+"aqua:reteps/dockerfmt" = "latest"
+git-cliff = "latest"
+gitleaks = "latest"
+hadolint = "latest"
+lefthook = "latest"
+"markdownlint-cli2" = "latest"
+"npm:prettier" = "latest"
+shellcheck = "latest"
+shfmt = "latest"
+trivy = "latest"
+"aqua:mikefarah/yq" = "latest"
+yamllint = "latest"
+"pypi:zizmor" = "latest"
+
+[tasks.init]
+description = "Install tools and git hooks"
+run = ["mise install", "lefthook install"]
+
+[tasks.render]
+description = "Render variant Dockerfiles from variants.yaml"
+run = "scripts/render-dockerfiles.sh"
+
+[tasks.build]
+description = "Build every variant image locally"
+run = "scripts/build.sh"
+
+[tasks."build:image"]
+description = "Build one variant (VARIANT=name)"
+run = "scripts/build.sh \"${VARIANT:-base}\""
+
+[tasks."build:version"]
+description = "Print the released version of a variant (VARIANT=name)"
+run = "scripts/version.sh \"${VARIANT:-base}\""
+
+[tasks.check]
+description = "Full local gate: lint + fmt-check + security"
+depends = ["lint", "fmt-check", "security"]
+run = "echo 'check passed'"
+
+[tasks.lint]
+description = "Lint Dockerfiles, YAML, shell scripts, workflows and Markdown"
+run = '''
+set -euo pipefail
+scripts/render-dockerfiles.sh
+echo "==> hadolint"
+find build -type f -name Dockerfile -print0 | xargs -0 -r hadolint
+echo "==> yamllint"
+yamllint -c .yamllint.yaml variants.yaml .github profiles policies
+echo "==> shellcheck"
+find scripts layers -type f -name '*.sh' -print0 | xargs -0 -r shellcheck
+echo "==> actionlint"
+actionlint
+echo "==> markdownlint"
+markdownlint-cli2 "**/*.md" "#build"
+echo "==> openshell profile/policy lint"
+if command -v openshell >/dev/null 2>&1; then
+  for f in profiles/*.yaml; do openshell profile lint --global -f "$f"; done
+  for f in policies/*.yaml; do openshell policy lint "$f"; done
+else
+  echo "openshell not found - skipping profile and policy lint"
+fi
+'''
+
+[tasks.format]
+description = "Format shell scripts, Dockerfiles and text files"
+run = '''
+set -euo pipefail
+echo "==> shfmt"
+find scripts layers -type f -name '*.sh' -print0 | xargs -0 -r shfmt -w
+echo "==> prettier"
+prettier --write .
+'''
+
+[tasks."fmt-check"]
+description = "Check formatting without writing"
+quiet = true
+run = '''
+set -euo pipefail
+hint() {
+  status=$?
+  [ "$status" -eq 0 ] || echo "Run 'mise run format' to fix the issues." >&2
+}
+trap hint EXIT
+echo "==> shfmt"
+find scripts layers -type f -name '*.sh' -print0 | xargs -0 -r shfmt -d
+echo "==> prettier"
+prettier --check .
+'''
+
+[tasks.security]
+description = "Scan the repository with trivy, gitleaks and zizmor"
+run = '''
+set -euo pipefail
+echo "==> trivy"
+trivy fs --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed --skip-dirs ./build .
+echo "==> gitleaks"
+gitleaks detect --no-git --redact -v
+echo "==> zizmor"
+zizmor .github
+'''
+
+[tasks.templates]
+description = "Create one OpenShell template per variant (--apply to execute)"
+run = "scripts/templates.sh ${@}"
+
+[tasks.changelog]
+description = "Regenerate the CHANGELOG of a variant from its tags (VARIANT=name)"
+run = '''
+set -euo pipefail
+variant="${VARIANT:-base}"
+git cliff --tag-pattern "^${variant}-v" --output "${variant}/CHANGELOG.md"
+'''

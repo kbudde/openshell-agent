@@ -1,0 +1,4 @@
+failure-threshold: warning
+ignored:
+  - DL3008 # apt package versions are pinned by the Ubuntu release
+  - DL3013 # pip versions are pinned where they run

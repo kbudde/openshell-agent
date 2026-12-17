@@ -1,0 +1,54 @@
+name: Lint
+
+on: # yamllint disable-line rule:truthy
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint and format check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install tools
+        uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+
+      - name: Render variant Dockerfiles
+        run: scripts/render-dockerfiles.sh
+
+      - name: hadolint
+        run: find build -type f -name Dockerfile -print0 | xargs -0 -r hadolint
+
+      - name: yamllint
+        run: |
+          set -euo pipefail
+          files=(variants.yaml .github)
+          for dir in profiles policies; do
+            if [ -d "$dir" ]; then files+=("$dir"); fi
+          done
+          yamllint -c .yamllint.yaml "${files[@]}"
+
+      - name: shellcheck
+        run: find scripts layers -type f -name '*.sh' -print0 | xargs -0 -r shellcheck
+
+      - name: actionlint
+        run: actionlint
+
+      - name: markdownlint
+        run: markdownlint-cli2 "**/*.md" "#build"
+
+      - name: Format check
+        run: mise run fmt-check

@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# Anthropic model provider profile.
+#
+#   openshell profile lint   -f profiles/anthropic.yaml
+#   openshell profile import -f profiles/anthropic.yaml --global
+#
+# Client binaries:   OpenCode at /usr/local/bin/opencode, curl at /usr/bin/curl
+#                    (smoke test).
+# Credential scope:  ANTHROPIC_API_KEY, sent as the x-api-key header to
+#                    api.anthropic.com and nowhere else.
+# Endpoint access:   api.anthropic.com, read-write, L7 enforced.
+# Smoke test:        curl -sS https://api.anthropic.com/v1/models
+
+id: anthropic
+display_name: Anthropic
+description: Anthropic inference API
+category: inference
+inference_capable: true
+credentials:
+  - name: api_key
+    description: Anthropic API key
+    env_vars: [ANTHROPIC_API_KEY]
+    required: true
+    auth_style: header
+    header_name: x-api-key
+discovery:
+  credentials: [api_key]
+endpoints:
+  - host: api.anthropic.com
+    port: 443
+    protocol: rest
+    access: read-write
+    enforcement: enforce
+binaries: [/usr/local/bin/opencode, /usr/bin/curl]

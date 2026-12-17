@@ -1,0 +1,183 @@
+# SPDX-FileCopyrightText: Copyright (c) 2025-2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+#
+# OpenShell sandbox policy for the "rust" variant: the generic agent runtime
+# plus the Rust toolchain (rustup, cargo, rust-analyzer, cargo-audit,
+# cargo-deny).
+#
+#   openshell policy lint policies/rust.yaml
+#   openshell sandbox create --name dev --from openshell-agent:rust --policy policies/rust.yaml
+#
+# Filesystem access mirrors the OpenShell restrictive default plus the
+# baseline paths a networked sandbox needs; cargo and rustup caches live under
+# the /sandbox workspace (include_workdir). Process identity is left to the
+# compute driver. Network access is enforced; policies/rust-audit.yaml logs
+# violations instead.
+
+version: 1
+
+# Read-only system paths for shared libraries, DNS, CA certificates and
+# container limits; read-write scratch space and the /sandbox workspace.
+filesystem_policy:
+  include_workdir: true
+  read_only:
+    - /bin
+    - /usr
+    - /lib
+    - /etc
+    - /proc
+    - /dev/urandom
+    - /var/log
+    - /sys/fs/cgroup
+  read_write:
+    - /tmp
+    - /dev/null
+
+# Best effort matches the OpenShell default: run without the filesystem rules
+# (and log a finding) if Landlock cannot be applied.
+landlock:
+  compatibility: best_effort
+
+network_policies:
+  # OpenCode model gateway and the model catalog it reads at startup.
+  opencode_gateway:
+    endpoints:
+      - host: opencode.ai
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-write
+      - host: models.dev
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+    binaries:
+      - path: /usr/local/bin/opencode
+
+  # npm registry: OpenCode installs plugins and language servers from here.
+  # allow_encoded_slash is required for scoped packages (@scope/name).
+  npm_registry:
+    endpoints:
+      - host: registry.npmjs.org
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+        allow_encoded_slash: true
+    binaries:
+      - path: /usr/local/bin/opencode
+
+  # Python package sources used by OpenCode tooling and the ai-tools layer.
+  python_packages:
+    endpoints:
+      - host: pypi.org
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+      - host: files.pythonhosted.org
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+    binaries:
+      - path: /usr/local/bin/opencode
+
+  # GitHub REST and GraphQL API, read-only: repository writes would need an
+  # explicit policy change.
+  github_api:
+    endpoints:
+      - host: api.github.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+      - host: api.github.com
+        port: 443
+        path: /graphql
+        protocol: graphql
+        enforcement: enforce
+        access: read-only
+    binaries:
+      - path: /usr/bin/curl
+      - path: /usr/local/bin/opencode
+
+  # GitHub content delivery: raw files, release assets and their redirect
+  # target.
+  github_content:
+    endpoints:
+      - host: raw.githubusercontent.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+      - host: release-assets.githubusercontent.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+      - host: objects.githubusercontent.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+    binaries:
+      - path: /usr/bin/curl
+      - path: /usr/local/bin/opencode
+      - path: /usr/local/bin/cargo
+
+  # Git smart HTTP to GitHub: clone and fetch (git-upload-pack) are allowed,
+  # push (git-receive-pack) is not. Cargo fetches git dependencies through
+  # git, and cargo-audit/cargo-deny clone the RustSec advisory database.
+  github_git:
+    endpoints:
+      - host: github.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow: { method: GET, path: "**" }
+          - allow: { method: HEAD, path: "**" }
+          - allow: { method: OPTIONS, path: "**" }
+          - allow: { method: POST, path: "/**/git-upload-pack" }
+    binaries:
+      - path: /usr/bin/git
+      - path: /usr/bin/curl
+      - path: /usr/local/bin/cargo
+      - path: /usr/local/bin/cargo-audit
+      - path: /usr/local/bin/cargo-deny
+
+  # Rustup distribution server plus the crates.io sparse index, crate
+  # downloads and API. All downloads are plain GET requests.
+  rust_sources:
+    endpoints:
+      - host: static.rust-lang.org
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+      - host: index.crates.io
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+      - host: static.crates.io
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+      - host: crates.io
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+    binaries:
+      - path: /usr/local/bin/rustup
+      # /usr/local/bin/cargo is the rustup shim; the glob matches the real
+      # toolchain binary it resolves to.
+      - path: /usr/local/bin/cargo
+      - path: /usr/local/rustup/toolchains/*/bin/cargo
+      - path: /usr/local/bin/rust-analyzer
+      - path: /usr/local/bin/cargo-audit
+      - path: /usr/local/bin/cargo-deny

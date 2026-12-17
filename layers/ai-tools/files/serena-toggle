@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# serena-toggle - enable, disable or inspect the Serena MCP server.
+#
+#   serena-toggle enable    merge the Serena profile into the OpenCode config
+#   serena-toggle disable   mark the configured server as disabled
+#   serena-toggle status    report whether it is configured and enabled
+#
+# The OpenCode config is ${XDG_CONFIG_HOME:-$HOME/.config}/opencode/opencode.json.
+# Writes are atomic: jq writes to a temporary file next to the config, which is
+# then renamed over the original.
+
+set -euo pipefail
+
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/opencode"
+config_file="$config_dir/opencode.json"
+profile_file="$config_dir/profiles/serena.json"
+
+usage() {
+	echo "usage: serena-toggle enable|disable|status" >&2
+	exit 2
+}
+
+# read_config prints the current config, or a minimal one when it is missing.
+read_config() {
+	if [ -f "$config_file" ]; then
+		jq -e . "$config_file"
+	else
+		# shellcheck disable=SC2016 # the JSON schema key is literal, not a shell variable
+		printf '%s\n' '{"$schema":"https://opencode.ai/config.json"}'
+	fi
+}
+
+# write_config reads JSON from stdin and atomically replaces the config.
+write_config() {
+	local tmp
+	mkdir -p "$config_dir"
+	tmp="$(mktemp "${config_dir}/.opencode.json.XXXXXX")"
+	# shellcheck disable=SC2064 # expand tmp now; it is removed on any exit path
+	trap "rm -f '$tmp'" EXIT
+	cat >"$tmp"
+	jq -e . "$tmp" >/dev/null
+	mv "$tmp" "$config_file"
+	trap - EXIT
+}
+
+case "${1:-}" in
+enable)
+	[ -f "$profile_file" ] || {
+		echo "error: missing profile $profile_file" >&2
+		exit 1
+	}
+	read_config |
+		jq --slurpfile profile "$profile_file" \
+			'.mcp.servers.serena = ($profile[0] | .disabled = false)' |
+		write_config
+	echo "serena: enabled"
+	;;
+disable)
+	read_config |
+		jq 'if .mcp.servers.serena then .mcp.servers.serena.disabled = true else . end' |
+		write_config
+	echo "serena: disabled"
+	;;
+status)
+	read_config | jq -r '
+      if (.mcp.servers.serena // null) == null then "serena: not configured"
+      elif (.mcp.servers.serena.disabled // false) then "serena: configured, disabled"
+      else "serena: configured, enabled" end'
+	;;
+*)
+	usage
+	;;
+esac

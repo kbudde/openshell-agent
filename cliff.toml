@@ -1,0 +1,43 @@
+# git-cliff configuration shared by every variant. Generate a variant's
+# changelog with:
+#   git cliff --tag-pattern "^<variant>-v" --output <variant>/CHANGELOG.md
+[git]
+conventional_commits = true
+filter_unconventional = true
+require_conventional = false
+fail_on_unmatched_commit = false
+commit_parsers = [
+  { message = "^feat", group = "Features" },
+  { message = "^fix", group = "Bug Fixes" },
+  { message = "^perf", group = "Performance" },
+  { message = "^refactor", group = "Refactor" },
+  { message = "^docs", group = "Documentation" },
+  { message = "^test", group = "Testing" },
+  { message = "^chore", group = "Miscellaneous" },
+  { message = "^Merge", skip = true },
+]
+tag_pattern = ".*-v[0-9].*"
+
+[changelog]
+header = """
+# Changelog
+
+All notable changes to this variant are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/) and the versions use
+[Semantic Versioning](https://semver.org/).
+"""
+body = """
+{% if version %}
+## [{{ version }}] - {{ timestamp | date(format="%Y-%m-%d") }}
+{% else %}
+## [Unreleased]
+{% endif %}
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group }}
+{% for commit in commits %}
+- {{ commit.message | upper_first }}{% if commit.scope %} ({{ commit.scope }}){% endif %}
+{%- endfor %}
+{% endfor %}
+"""
+footer = ""
+trim = true
