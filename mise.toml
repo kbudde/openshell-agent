@@ -17,6 +17,10 @@ uv = "latest"
 yamllint = "latest"
 "pypi:zizmor" = "latest"
 
+[env]
+# yara-python (a skillspector dependency) has no wheels for CPython 3.14 yet.
+UV_PYTHON = "3.13"
+
 [tasks.init]
 description = "Install tools and git hooks"
 run = ["mise install", "lefthook install"]
