@@ -1,5 +1,5 @@
 [project]
 name = "mise-pypi-tool-environment"
 version = "0.0.0"
-requires-python = ">=3.12, <3.16"
+requires-python = "==3.13.*"
 dependencies = ["skillspector==2.14.0"]
