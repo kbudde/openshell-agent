@@ -6,7 +6,9 @@ gitleaks = "latest"
 hadolint = "latest"
 lefthook = "latest"
 "markdownlint-cli2" = "latest"
+"npm:@commitlint/cli" = "latest"
 "npm:prettier" = "latest"
+"pypi:skillspector" = "latest"
 shellcheck = "latest"
 shfmt = "latest"
 trivy = "latest"
@@ -90,15 +92,30 @@ prettier --check .
 '''
 
 [tasks.security]
-description = "Scan the repository with trivy, gitleaks and zizmor"
+description = "Scan the repository with trivy, skillspector, gitleaks and zizmor"
 run = '''
 set -euo pipefail
 echo "==> trivy"
 trivy fs --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed --skip-dirs ./build .
+echo "==> skillspector"
+for dir in .agents/skills/*/; do
+  name="$(basename "$dir")"
+  baseline=""
+  if [ -f ".skillspector/${name}.yaml" ]; then baseline="--baseline .skillspector/${name}.yaml"; fi
+  skillspector scan "$dir" --no-llm ${baseline} --fail-on-findings
+done
 echo "==> gitleaks"
 gitleaks detect --no-git --redact -v
 echo "==> zizmor"
 zizmor .github
+'''
+
+[tasks."lint:commit"]
+description = "Lint a conventional commit message (COMMIT_MESSAGE=... or stdin)"
+run = '''
+set -euo pipefail
+message="${COMMIT_MESSAGE:-$(cat)}"
+printf '%s\n' "$message" | commitlint --config .commitlintrc.json
 '''
 
 [tasks.templates]

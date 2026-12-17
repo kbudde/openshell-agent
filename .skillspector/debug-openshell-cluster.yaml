@@ -1,0 +1,70 @@
+# SkillSpector baseline — findings listed here are suppressed on future scans.
+# Edit 'reason' fields and add glob 'rules' as needed. See docs/SUPPRESSION.md.
+version: 2
+scanner_version: 2.14.0
+rules: []
+fingerprints:
+- hash: sha256:69c9897e08acfde054a06e1f791742a6a4aaecc34cb4c3b190f6f5a670d1581b
+  rule_id: RP1
+  file: SKILL.md
+  reason: Accepted finding (auto-generated baseline)
+- hash: sha256:d684824466c0f94a5cac47c0fea27d02b2ca850164976a6e5bb64c17ebe23194
+  rule_id: RP1
+  file: SKILL.md
+  reason: Accepted finding (auto-generated baseline)
+- hash: sha256:ba1bdd8d601dfb1be8341e203df886b46c5e9bb617085be8661403aceb4a9d72
+  rule_id: RP1
+  file: SKILL.md
+  reason: Accepted finding (auto-generated baseline)
+- hash: sha256:11d84c5ed4945cb9b88c4e059dd903bf4395d8b46d6aad4c3dd91573a7a2dcb6
+  rule_id: PE2
+  file: SKILL.md
+  reason: Accepted finding (auto-generated baseline)
+- hash: sha256:fc87945ba8a7603ccee7a136351e8c9e6f75a5fde87f422bc46921f047bdf9c6
+  rule_id: PE2
+  file: SKILL.md
+  reason: Accepted finding (auto-generated baseline)
+- hash: sha256:3e1752951a67716fda1e5a99848d4aaf57deb9caf6a7d2f0afd7cae60d81811a
+  rule_id: PE2
+  file: SKILL.md
+  reason: Accepted finding (auto-generated baseline)
+- hash: sha256:4a268d259f8a75be3bd83bd848bd1cdab10de846958b6ce40d0409e0fd697dba
+  rule_id: PE2
+  file: SKILL.md
+  reason: Accepted finding (auto-generated baseline)
+- hash: sha256:ee9aed46e6d05c8192d938411ff55a933487ab5c23bda270a8c55fcb412cbd84
+  rule_id: PE3
+  file: SKILL.md
+  reason: Accepted finding (auto-generated baseline)
+- hash: sha256:751da03f0db695d48b8b824661b57a58d55f43d5b93611543fe532da5a29487d
+  rule_id: PE3
+  file: SKILL.md
+  reason: Accepted finding (auto-generated baseline)
+- hash: sha256:885ac6414e6d03ea9d72de2b740396e6cb17e03f5a73c23b62be569e05076b80
+  rule_id: PE3
+  file: SKILL.md
+  reason: Accepted finding (auto-generated baseline)
+- hash: sha256:af72875eaba195b59bdb60d0e89a8db59a9349ed0e4adbf074907dc6eafba348
+  rule_id: PE3
+  file: SKILL.md
+  reason: Accepted finding (auto-generated baseline)
+- hash: sha256:7b6461c2d6d44cc81c560e15cc5d004e625358bdf10527a2c298fdbe167d8672
+  rule_id: RA2
+  file: SKILL.md
+  reason: Accepted finding (auto-generated baseline)
+- hash: sha256:eb323db21337426a070f2717f5066993b3e7cf8686a9a527723896718ca7caad
+  rule_id: RA2
+  file: SKILL.md
+  reason: Accepted finding (auto-generated baseline)
+- hash: sha256:def00308d5499de335344664bc3231ed8cf83b30ccf489433486cc4f4ac368fc
+  rule_id: RA2
+  file: SKILL.md
+  reason: Accepted finding (auto-generated baseline)
+- hash: sha256:35a89fac10ae2f0c75d737ca5b1504bf57862dda4e76d255fbabe4783c530997
+  rule_id: RA2
+  file: SKILL.md
+  reason: Accepted finding (auto-generated baseline)
+- hash: sha256:dc944a565ec191a2f975c0062a471aa54865fe2a033e2f7876d62cfc891380bf
+  rule_id: RA2
+  file: SKILL.md
+  reason: Accepted finding (auto-generated baseline)

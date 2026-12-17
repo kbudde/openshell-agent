@@ -34,6 +34,18 @@ jobs:
       - name: trivy filesystem scan
         run: trivy fs --severity HIGH,CRITICAL --exit-code 1 --ignore-unfixed --skip-dirs ./build .
 
+      - name: SkillSpector
+        run: |
+          set -euo pipefail
+          for dir in .agents/skills/*/; do
+            name="$(basename "$dir")"
+            args=(scan "$dir" --no-llm --fail-on-findings)
+            if [ -f ".skillspector/${name}.yaml" ]; then
+              args+=(--baseline ".skillspector/${name}.yaml")
+            fi
+            skillspector "${args[@]}"
+          done
+
       - name: gitleaks
         uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
         env:
