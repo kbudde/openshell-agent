@@ -98,8 +98,8 @@
 
 ### Image Updates
 
-- Documented update flow: stop → UpdateSandbox → start - (planned)
-- Docker constraints: cached images, numeric `USER`, no `VOLUME`, `persist_workspace` - (planned)
+- Documented update flow: stop → UpdateSandbox → start - (implemented: documented)
+- Docker constraints: cached images, numeric `USER`, no `VOLUME`, `persist_workspace` - (implemented: documented)
 
 ## sbx-images Inventory
 
@@ -247,7 +247,7 @@
 - opencode.ai profile - (decided)
 - Model provider profiles (anthropic, openai, ...) - (decided)
 - GitHub profile - (decided)
-- Profile lint in CI - (planned)
+- Profile lint in CI - (implemented)
 - Import instructions - (implemented: README)
 - Profile versioning: OpenShell minor + repo semver - (decided)
 
@@ -274,7 +274,7 @@
 - Network middleware - (not planned)
 - Read-only paths: base image plus OpenShell baseline - (decided)
 - `/sys/fs/cgroup` read-only for container limits - (decided)
-- Policy lint in CI - (planned)
+- Policy lint in CI - (implemented)
 
 ### Sandbox Templates
 
@@ -335,7 +335,7 @@
 ### Security
 
 - trivy filesystem scan - (implemented: workflow)
-- SkillSpector on `.agents/skills` - (planned)
+- SkillSpector on `.agents/skills` - (implemented)
 - gitleaks - (implemented: workflow)
 - zizmor - (implemented: workflow)
 
@@ -354,7 +354,7 @@
 - SBOM artifact on publish - (implemented)
 - SARIF upload - (implemented)
 - Pinned action SHAs - (implemented)
-- Commitlint on PR titles - (planned)
+- Commitlint on PR titles - (implemented)
 - Concurrency cancellation - (implemented)
 - Matrix `fail-fast: false` - (implemented)
 
