@@ -153,6 +153,28 @@ scripts/check-image.sh go   # metadata and runtime probe of a built image
 `mise run build` builds variants in declaration order so a child variant can
 reuse the locally built parent image.
 
+### Cross-platform builds
+
+`scripts/build.sh --platform <platforms>` forwards the platform to buildx. An
+arm64 build on an amd64 host needs QEMU/binfmt emulation (or a native arm64
+runner):
+
+```bash
+# one-time: register arm64 emulation on an amd64 host
+docker run --privileged --rm tonistiigi/binfmt --install arm64
+
+# single-arch arm64 build, loaded into the local image store
+scripts/build.sh --flat --platform linux/arm64 generic
+
+# multi-arch image, pushed to the registry
+docker buildx create --name multi --driver docker-container --use   # once
+scripts/build.sh --push --platform linux/amd64,linux/arm64 full
+```
+
+`--load` accepts a single platform only; multi-platform output must be pushed
+(or exported with buildx directly). Every layer maps `TARGETARCH`, so the same
+Dockerfiles build for `amd64` and `arm64`.
+
 ## Repository layout
 
 ```text

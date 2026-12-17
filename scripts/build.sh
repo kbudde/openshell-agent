@@ -5,6 +5,7 @@
 #   scripts/build.sh base generic    # build selected variants
 #   scripts/build.sh --push full     # build and push multi-arch
 #   scripts/build.sh --flat rust     # build one variant from the root base image
+#   scripts/build.sh --dry-run --platform linux/arm64 generic  # print the command
 #   APT_MIRROR=security.ubuntu.com scripts/build.sh base
 #
 # Variants build in declaration order so each child can use its parent image.
@@ -16,6 +17,7 @@ platform="${PLATFORM:-}"
 push=0
 no_cache=0
 flat=0
+dry_run=0
 variants=()
 version_override=""
 
@@ -28,6 +30,7 @@ while [ "$#" -gt 0 ]; do
 	--push) push=1 ;;
 	--no-cache) no_cache=1 ;;
 	--flat) flat=1 ;;
+	--dry-run) dry_run=1 ;;
 	--platform)
 		platform="${2:?--platform needs a value}"; shift
 		;;
@@ -79,9 +82,9 @@ for variant in "${variants[@]}"; do
 			cmd+=(--build-arg "${arg}=${!arg}")
 		fi
 	done
+	if [ -n "$platform" ]; then cmd+=(--platform "$platform"); fi
 	if [ "$push" -eq 1 ]; then
 		cmd+=(--tag "$ref" --tag "$ref_versioned" --push)
-		if [ -n "$platform" ]; then cmd+=(--platform "$platform"); fi
 	else
 		cmd+=(--load)
 	fi
@@ -89,5 +92,10 @@ for variant in "${variants[@]}"; do
 	cmd+=("$ROOT")
 
 	echo "==> building ${variant} (${version}) from ${base_arg}"
-	"${cmd[@]}"
+	if [ "$dry_run" -eq 1 ]; then
+		printf '%q ' "${cmd[@]}"
+		printf '\n'
+	else
+		"${cmd[@]}"
+	fi
 done
