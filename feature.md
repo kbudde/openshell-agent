@@ -68,7 +68,7 @@
 - Kubernetes gateway - (planned)
 - Detached agent service: `--detach` - (implemented)
 - Non-interactive command: `openshell sandbox exec -- <command>` - (implemented)
-- Port forward: `--forward 44444` - (implemented: forward start/stop)
+- Port forward: `--forward 44444` - (implemented: `--forward` at create and forward start/stop)
 - Custom compute sizing: `--cpu`, `--memory` - (implemented)
 - GPU support: `--gpu` - (not planned)
 - BYOC: local build then `--from <tag>` - (implemented)
