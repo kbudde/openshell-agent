@@ -298,7 +298,7 @@
 - `scripts/discover-images.sh` - (implemented)
 - `scripts/check-image.sh` - (implemented)
 - `mise.toml` - (implemented)
-- `mise.lock` - (planned)
+- `mise.lock` - (implemented)
 - `variants.yaml` - (decided)
 - `.github/workflows/` - (implemented)
 - `README.md` - (implemented)
@@ -395,7 +395,6 @@
 - Kubernetes gateway - (blocked: no Kubernetes cluster)
 - Inference via attached provider - (blocked: real provider credentials)
 - Provider readiness check - (blocked: real provider credentials)
-- `mise.lock` - (blocked: mise provenance source unreachable)
 
 ## Out of Scope
 

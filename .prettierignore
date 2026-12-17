@@ -1,5 +1,6 @@
 build/
 .skillspector/
+.mise/
 .openshell/
 .serena/
 .agents/
