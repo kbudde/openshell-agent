@@ -8,7 +8,7 @@ lefthook = "latest"
 "markdownlint-cli2" = "latest"
 "npm:@commitlint/cli" = "latest"
 "npm:prettier" = "latest"
-"pypi:skillspector" = "latest"
+"pypi:skillspector" = { version = "latest", python = "3.13" }
 shellcheck = "latest"
 shfmt = "latest"
 trivy = "latest"
@@ -16,10 +16,6 @@ uv = "latest"
 "aqua:mikefarah/yq" = "latest"
 yamllint = "latest"
 "pypi:zizmor" = "latest"
-
-[env]
-# yara-python (a skillspector dependency) has no wheels for CPython 3.14 yet.
-UV_PYTHON = "3.13"
 
 [tasks.init]
 description = "Install tools and git hooks"
