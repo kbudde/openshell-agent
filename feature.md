@@ -389,6 +389,14 @@
 - `debug-openshell-cluster` skill - (implemented: commit 8638f2a)
 - `skills-lock.json` - (implemented: schema v2)
 
+## Verification Limits
+
+- Multi-arch output - (blocked: build host has no arm64/QEMU)
+- Kubernetes gateway - (blocked: no Kubernetes cluster)
+- Inference via attached provider - (blocked: real provider credentials)
+- Provider readiness check - (blocked: real provider credentials)
+- `mise.lock` - (blocked: mise provenance source unreachable)
+
 ## Out of Scope
 
 - sbx kit manifests (BuildKit YAML frontends) - (not planned)
