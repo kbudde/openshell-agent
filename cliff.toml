@@ -15,6 +15,10 @@ commit_parsers = [
   { message = "^test", group = "Testing" },
   { message = "^chore(\\(.+\\))?: release ", skip = true },
   { message = "^chore", group = "Miscellaneous" },
+  { message = "^build", group = "Build" },
+  { message = "^ci", group = "CI" },
+  { message = "^style", group = "Style" },
+  { message = "^revert", group = "Revert" },
   { message = "^Merge", skip = true },
 ]
 tag_pattern = ".*-v[0-9].*"
@@ -28,17 +32,21 @@ All notable changes to this variant are documented here. The format follows
 [Semantic Versioning](https://semver.org/).
 """
 body = """
-{% if version %}
+
+{% if version -%}
 ## [{{ version }}] - {{ timestamp | date(format="%Y-%m-%d") }}
-{% else %}
+{% else -%}
 ## [Unreleased]
 {% endif %}
-{% for group, commits in commits | group_by(attribute="group") %}
+{% for group, commits in commits | group_by(attribute="group") -%}
 ### {{ group }}
-{% for commit in commits %}
+
+{% for commit in commits -%}
 - {{ commit.message | upper_first }}{% if commit.scope %} ({{ commit.scope }}){% endif %}
-{%- endfor %}
-{% endfor %}
+{% endfor -%}
+{% if not loop.last %}
+{% endif -%}
+{% endfor -%}
 """
 footer = ""
 trim = true

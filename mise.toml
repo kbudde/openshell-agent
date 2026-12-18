@@ -131,8 +131,7 @@ run = "scripts/templates.sh ${@}"
 description = "Regenerate the CHANGELOG of a variant from its tags (VARIANT=name)"
 run = '''
 set -euo pipefail
-variant="${VARIANT:-base}"
-git cliff --tag-pattern "^${variant}-v" --output "${variant}/CHANGELOG.md"
+scripts/changelog.sh "${VARIANT:-base}"
 '''
 
 [tasks.release]

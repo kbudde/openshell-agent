@@ -97,7 +97,7 @@ for variant in "${variants[@]}"; do
 		continue
 	fi
 
-	RUST_LOG=error git-cliff --tag-pattern "^${variant}-v" --tag "$next_tag" --output "${variant}/CHANGELOG.md"
+	scripts/changelog.sh "$variant" "$next_tag"
 	git add "${variant}/CHANGELOG.md"
 	if ! git diff --cached --quiet; then
 		git commit -m "chore(${variant}): release ${next_tag}"
