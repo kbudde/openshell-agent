@@ -4,6 +4,21 @@ All notable changes to this variant are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the versions use
 [Semantic Versioning](https://semver.org/).
 
+## [base-v0.3.0] - 2026-12-18
+
+### Bug Fixes
+
+- Fetch full history for the publish range check (ci)
+
+### Features
+
+- Add security:image task for variant scans (scripts)
+- Add Renovate dependency management (deps)
+
+### Miscellaneous
+
+- Bump pinned dependencies (deps)
+
 ## [base-v0.2.1] - 2026-12-18
 
 ### Bug Fixes
