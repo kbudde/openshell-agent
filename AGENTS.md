@@ -59,6 +59,7 @@ mise run fmt-check
 mise run security
 mise run check       # lint + fmt-check + security
 mise run release     # changelog commits and tags for changed variants
+mise run renovate    # apply Renovate dependency updates locally
 mise run templates   # print OpenShell template commands (--apply to run them)
 ```
 

@@ -1,0 +1,38 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["config:recommended", "helpers:pinGitHubActionDigests"],
+  gitIgnoredAuthors: [
+    "renovate[bot]@users.noreply.github.com",
+    "github-actions[bot]@users.noreply.github.com",
+  ],
+  packageRules: [
+    {
+      matchUpdateTypes: ["minor", "patch", "pin", "digest"],
+      minimumReleaseAge: "5 days",
+      automerge: true,
+    },
+  ],
+  // Generated files: rendered Dockerfiles and mise lock data.
+  ignorePaths: ["build/**", ".mise/**"],
+  customManagers: [
+    {
+      // Base image of every variant.
+      customType: "regex",
+      managerFilePatterns: ["/^variants\\.yaml$/"],
+      matchStrings: [
+        "base_image:\\s*(?<depName>[^:\\s]+):(?<currentValue>\\S+)",
+      ],
+      datasourceTemplate: "docker",
+    },
+    {
+      // Version ARGs annotated in the layer Dockerfiles, for example:
+      //   # renovate: datasource=github-releases depName=jdx/mise extractVersion=^v(?<version>.*)$
+      //   ARG MISE_VERSION=2026.12.3
+      customType: "regex",
+      managerFilePatterns: ["/^layers\\/[^/]+\\/Dockerfile$/"],
+      matchStrings: [
+        "# renovate: datasource=(?<datasource>[a-z0-9-]+) depName=(?<depName>\\S+)(?: versioning=(?<versioning>\\S+))?(?: extractVersion=(?<extractVersion>\\S+))?\\nARG [A-Z0-9_]+=(?<currentValue>\\S+)",
+      ],
+    },
+  ],
+}

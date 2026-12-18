@@ -154,3 +154,27 @@ The working tree must be clean. Options:
 
 `--follow-tags` pushes annotated tags reachable from the pushed branch. To push
 a single release explicitly, use `git push origin go-v0.2.0`.
+
+## Dependency updates
+
+Pinned versions are managed by [Renovate](https://docs.renovatebot.com/) in
+`renovate.json5`:
+
+- layer `ARG` versions, annotated with a `# renovate:` comment in the
+  Dockerfiles,
+- the base image in `variants.yaml`,
+- GitHub Actions (pinned to commit SHAs),
+- `mise.toml` tools.
+
+Run Renovate locally and apply its updates:
+
+```bash
+mise run renovate              # apply minor/patch/pin/digest updates
+mise run renovate -- --dry-run  # only list the proposed updates
+mise run renovate -- --all      # include major updates
+```
+
+The task runs Renovate in Docker (`RENOVATE_IMAGE`, default
+`ghcr.io/renovatebot/renovate:latest`) and needs a GitHub token for lookups
+(`GITHUB_COM_TOKEN`, `RENOVATE_TOKEN`, `GH_TOKEN`, or `gh auth token`). The full
+Renovate log is written to `.renovate-run.log`.

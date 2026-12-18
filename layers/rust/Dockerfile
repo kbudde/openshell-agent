@@ -3,8 +3,11 @@
 # The toolchain lives in /usr/local/rustup; RUSTUP_HOME and CARGO_HOME are
 # exported by /etc/profile.d/openshell-agent.sh. CARGO_HOME here is only a
 # throwaway install directory: at runtime the cargo cache is in the workspace.
+# renovate: datasource=github-releases depName=rust-lang/rust
 ARG RUST_VERSION=1.100.1
+# renovate: datasource=crate depName=cargo-audit
 ARG CARGO_AUDIT_VERSION=0.23.0
+# renovate: datasource=crate depName=cargo-deny
 ARG CARGO_DENY_VERSION=0.22.3
 ARG APT_MIRROR=archive.ubuntu.com
 ARG TARGETARCH

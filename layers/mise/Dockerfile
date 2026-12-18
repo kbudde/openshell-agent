@@ -1,3 +1,4 @@
+# renovate: datasource=github-releases depName=jdx/mise extractVersion=^v(?<version>.*)$
 ARG MISE_VERSION=2026.12.3
 ARG TARGETARCH
 

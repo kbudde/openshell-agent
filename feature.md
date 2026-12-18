@@ -319,6 +319,7 @@
 - `mise run build:image` - (implemented)
 - `mise run build:version` - (implemented)
 - `mise run check` - (implemented)
+- `mise run renovate` - (implemented)
 - lefthook pre-commit - (implemented)
 
 ### Lint and Format

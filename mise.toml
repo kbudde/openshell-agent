@@ -147,3 +147,7 @@ scripts/changelog.sh "${VARIANT:-base}"
 [tasks.release]
 description = "Release changed variants: changelog, commit and tag (--push to push)"
 run = "scripts/release.sh ${@}"
+
+[tasks.renovate]
+description = "Run Renovate locally and apply its proposed updates (--dry-run to list)"
+run = "python3 scripts/renovate-apply.py ${@}"
