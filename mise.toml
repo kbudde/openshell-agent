@@ -115,6 +115,16 @@ echo "==> zizmor"
 zizmor .github
 '''
 
+[tasks."security:image"]
+description = "Scan a variant image with trivy (VARIANT=full, IMAGE_REF=... to override)"
+run = '''
+set -euo pipefail
+variant="${VARIANT:-full}"
+image="${IMAGE_REF:-$(yq -r '.registry + "/" + .namespace + "/" + .image' variants.yaml):${variant}}"
+echo "==> trivy image ${image}"
+trivy image --severity HIGH,CRITICAL --ignore-unfixed "$image"
+'''
+
 [tasks."lint:commit"]
 description = "Lint a conventional commit message (COMMIT_MESSAGE=... or stdin)"
 run = '''
