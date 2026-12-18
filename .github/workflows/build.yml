@@ -94,6 +94,8 @@ jobs:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The publish check compares the release tag against github.event.before.
+          fetch-depth: 0
           fetch-tags: true
           persist-credentials: false
 
