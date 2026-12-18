@@ -122,6 +122,7 @@ jobs:
         env:
           VARIANT: ${{ matrix.variant }}
           EVENT_NAME: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
           REF_TYPE: ${{ github.ref_type }}
           REF_NAME: ${{ github.ref_name }}
         run: |
@@ -131,12 +132,23 @@ jobs:
           else
             version="$(scripts/version.sh "$VARIANT")"
           fi
-          # Publish only on a version bump: a tag push, or a main push whose
-          # HEAD carries the release tag <variant>-v<version>.
+          # Publish only on a version bump: a tag push, or a main push that
+          # includes the release tag <variant>-v<version> in its commits.
           publish=false
           if [ "$EVENT_NAME" = "push" ]; then
-            if [ "$REF_TYPE" = "tag" ] || grep -qxF "${VARIANT}-v${version}" <<<"$(git tag --points-at HEAD)"; then
+            tag="${VARIANT}-v${version}"
+            if [ "$REF_TYPE" = "tag" ]; then
               publish=true
+            elif git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
+              tag_commit="$(git rev-list -n1 "$tag")"
+              if [ -n "${BEFORE:-}" ] && ! grep -qE '^0+$' <<<"$BEFORE" && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+                # The tag is part of this push, not an older release.
+                if git merge-base --is-ancestor "$tag_commit" HEAD && ! git merge-base --is-ancestor "$tag_commit" "$BEFORE"; then
+                  publish=true
+                fi
+              elif grep -qxF "$tag" <<<"$(git tag --points-at HEAD)"; then
+                publish=true
+              fi
             fi
           fi
           tags="${REGISTRY}/${IMAGE}:${VARIANT}"
@@ -190,16 +202,14 @@ jobs:
       - name: Scan image
         id: scan
         if: steps.meta.outputs.publish == 'true'
-        uses: aquasecurity/trivy-action@f9424c10c36e288d5fa79bd3dfd1aeb2d6eae808 # v0.33.0
-        with:
-          scan-type: image
-          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ matrix.variant }}-v${{ steps.meta.outputs.version }}
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: "1"
-          format: sarif
-          limit-severities-for-sarif: true
-          output: trivy-${{ matrix.variant }}.sarif
+        env:
+          VARIANT: ${{ matrix.variant }}
+          IMAGE_REF: ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ matrix.variant }}-v${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          trivy image --severity HIGH,CRITICAL --ignore-unfixed \
+            --format sarif --output "trivy-${VARIANT}.sarif" \
+            --exit-code 1 "$IMAGE_REF"
 
       # Runs after a failing scan too, so findings reach code scanning even
       # when the vulnerability gate fails the job.
@@ -212,12 +222,12 @@ jobs:
 
       - name: Generate SBOM
         if: steps.meta.outputs.publish == 'true'
-        uses: aquasecurity/trivy-action@f9424c10c36e288d5fa79bd3dfd1aeb2d6eae808 # v0.33.0
-        with:
-          scan-type: image
-          image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ matrix.variant }}-v${{ steps.meta.outputs.version }}
-          format: spdx-json
-          output: sbom-${{ matrix.variant }}.spdx.json
+        env:
+          VARIANT: ${{ matrix.variant }}
+          IMAGE_REF: ${{ env.REGISTRY }}/${{ env.IMAGE }}:${{ matrix.variant }}-v${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          trivy image --format spdx-json --output "sbom-${VARIANT}.spdx.json" "$IMAGE_REF"
 
       - name: Upload SBOM
         if: steps.meta.outputs.publish == 'true'
