@@ -134,3 +134,7 @@ set -euo pipefail
 variant="${VARIANT:-base}"
 git cliff --tag-pattern "^${variant}-v" --output "${variant}/CHANGELOG.md"
 '''
+
+[tasks.release]
+description = "Release changed variants: changelog, commit and tag (--push to push)"
+run = "scripts/release.sh ${@}"

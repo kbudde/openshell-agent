@@ -364,6 +364,7 @@
 - git-cliff from conventional commits - (implemented)
 - Commit scopes match variant names - (decided)
 - Seed tag `<variant>-v0.1.0` - (implemented)
+- Release automation: `mise run release` - (implemented)
 - No bump, no publish - (implemented)
 - Registry: `ghcr.io/kbudde` - (decided)
 - Moving `<variant>` tag - (decided)
