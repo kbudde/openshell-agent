@@ -57,13 +57,19 @@ jobs:
         env:
           OPENSHELL_VERSION: v0.1.13
         run: |
-          curl -fsSL https://raw.githubusercontent.com/ai-openshell/openshell/main/install.sh -o /tmp/install-openshell.sh
-          sudo env OPENSHELL_VERSION="$OPENSHELL_VERSION" sh /tmp/install-openshell.sh
+          set -euo pipefail
+          asset="openshell-x86_64-unknown-linux-musl.tar.gz"
+          base="https://github.com/ai-openshell/openshell/releases/download/${OPENSHELL_VERSION}"
+          curl -fsSL "${base}/${asset}" -o "/tmp/${asset}"
+          curl -fsSL "${base}/openshell-checksums-sha256.txt" -o /tmp/openshell-checksums.txt
+          (cd /tmp && grep " ${asset}\$" openshell-checksums.txt | sha256sum -c -)
+          sudo tar -xz -C /usr/local/bin -f "/tmp/${asset}" openshell
+          openshell --version
 
-      - name: Lint OpenShell profiles and policies
+      - name: Lint OpenShell policies
         run: |
           set -euo pipefail
-          for f in profiles/*.yaml; do openshell profile lint --global -f "$f"; done
+          # Profile lint is a gateway RPC; it runs locally via `mise run lint` when a gateway is reachable.
           for f in policies/*.yaml; do openshell policy lint "$f"; done
 
   pr-title:
