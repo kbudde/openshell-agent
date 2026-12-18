@@ -4,6 +4,12 @@ All notable changes to this variant are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the versions use
 [Semantic Versioning](https://semver.org/).
 
+## [go-v0.2.1] - 2026-12-18
+
+### Bug Fixes
+
+- Publish every pushed release tag and run trivy directly (ci)
+
 ## [go-v0.2.0] - 2026-12-18
 
 ### Bug Fixes
