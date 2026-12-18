@@ -59,7 +59,11 @@ echo "==> markdownlint"
 markdownlint-cli2 "**/*.md" "#build"
 echo "==> openshell profile/policy lint"
 if command -v openshell >/dev/null 2>&1; then
-  for f in profiles/*.yaml; do openshell profile lint --global -f "$f"; done
+  if openshell profile list >/dev/null 2>&1; then
+    for f in profiles/*.yaml; do openshell profile lint --global -f "$f"; done
+  else
+    echo "openshell gateway not reachable - skipping profile lint"
+  fi
   for f in policies/*.yaml; do openshell policy lint "$f"; done
 else
   echo "openshell not found - skipping profile and policy lint"
