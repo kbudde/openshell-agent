@@ -1,7 +1,7 @@
 # renovate: datasource=github-releases depName=astral-sh/uv
-ARG UV_VERSION=0.9.30
+ARG UV_VERSION=0.13.15
 # renovate: datasource=github-releases depName=nodejs/node extractVersion=^v(?<version>\d+\.\d+\.\d+)$
-ARG NODE_VERSION=22.20.0
+ARG NODE_VERSION=22.24.0
 # renovate: datasource=pypi depName=serena-agent
 ARG SERENA_VERSION=2.1.0
 # renovate: datasource=npm depName=skills

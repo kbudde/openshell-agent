@@ -7,9 +7,9 @@
 # renovate: datasource=golang-version depName=go
 ARG GO_VERSION=1.27.5
 # renovate: datasource=go depName=golang.org/x/tools/gopls extractVersion=^v(?<version>.*)$
-ARG GOPLS_VERSION=0.23.0
+ARG GOPLS_VERSION=0.25.0
 # renovate: datasource=github-releases depName=golangci/golangci-lint extractVersion=^v(?<version>.*)$
-ARG GOLANGCI_LINT_VERSION=2.14.0
+ARG GOLANGCI_LINT_VERSION=2.16.0
 ARG GOSUMDB=sum.golang.org
 ARG TARGETARCH
 

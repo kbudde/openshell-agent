@@ -1,5 +1,5 @@
 # renovate: datasource=github-releases depName=anomalyco/opencode extractVersion=^v(?<version>.*)$
-ARG OPENCODE_VERSION=2.5.1
+ARG OPENCODE_VERSION=2.6.4
 ARG APT_MIRROR=archive.ubuntu.com
 
 USER root
