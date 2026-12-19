@@ -22,7 +22,7 @@ description = "Install tools and git hooks"
 run = ["mise install", "lefthook install"]
 
 [tasks.render]
-description = "Render variant Dockerfiles from variants.yaml"
+description = "Render the multi-stage Dockerfile from variants.yaml"
 run = "scripts/render-dockerfiles.sh"
 
 [tasks.build]

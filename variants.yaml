@@ -25,5 +25,5 @@ variants:
     layers: [rust]
   full:
     description: generic plus Go and Rust
-    extends: generic
-    layers: [go, rust]
+    extends: go
+    layers: [rust]

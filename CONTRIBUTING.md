@@ -71,7 +71,7 @@ variants:
 ## Build and test
 
 ```bash
-mise run render                 # render build/<variant>/Dockerfile
+mise run render                 # render build/Dockerfile (all variants as stages)
 mise run build                  # every variant, in declaration order
 VARIANT=go mise run build:image  # one variant
 scripts/check-image.sh go       # metadata constraints + runtime probe

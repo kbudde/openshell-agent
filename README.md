@@ -143,15 +143,15 @@ Tooling is managed by [mise](https://mise.jdx.dev); the variant matrix in
 
 ```bash
 mise run init               # install tools and git hooks
-mise run render             # render build/<variant>/Dockerfile from variants.yaml
+mise run render             # render build/Dockerfile from variants.yaml
 mise run build              # build every variant, load into Docker
 VARIANT=go mise run build:image
 mise run check              # lint + format check + security scans
 scripts/check-image.sh go   # metadata and runtime probe of a built image
 ```
 
-`mise run build` builds variants in declaration order so a child variant can
-reuse the locally built parent image.
+`mise run build` builds variants in declaration order. Every variant is a stage
+of one multi-stage Dockerfile, so a child variant reuses its parent's stages.
 
 ### Cross-platform builds
 
@@ -163,10 +163,10 @@ runner):
 # one-time: register arm64 emulation on an amd64 host
 docker run --privileged --rm tonistiigi/binfmt --install arm64
 
-# single-arch arm64 build, loaded into the local image store
-scripts/build.sh --flat --platform linux/arm64 generic
+# single-arch arm64 build: build the parent chain in order, loaded locally
+scripts/build.sh --platform linux/arm64 base generic
 
-# multi-arch image, pushed to the registry
+# multi-arch image, pushed to the registry (parents first, via their tags)
 docker buildx create --name multi --driver docker-container --use   # once
 scripts/build.sh --push --platform linux/amd64,linux/arm64 full
 ```

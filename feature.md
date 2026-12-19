@@ -2,6 +2,8 @@
 
 - Port all applicable sbx-images kits - (decided)
 - Layered image composition - (decided)
+- Variants as stages of one multi-stage Dockerfile - (decided)
+- Shared GHA cache scope across variants - (decided)
 - Ship provider profiles, policy presets and sandbox templates - (decided)
 - Registry host: ghcr.io - (decided)
 - Registry namespace: ghcr.io/kbudde - (decided)
@@ -350,6 +352,8 @@
 - PR builds cache-only - (implemented)
 - Main builds push multi-arch - (implemented: workflow)
 - Publish only on version bump - (implemented)
+- Publish list from the pushed tag range - (implemented)
+- Shared-stage builds via buildx bake - (implemented)
 - Nightly rebuild - (implemented)
 - Trivy image scan on publish - (implemented)
 - SBOM artifact on publish - (implemented)
