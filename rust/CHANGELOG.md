@@ -4,6 +4,12 @@ All notable changes to this variant are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the versions use
 [Semantic Versioning](https://semver.org/).
 
+## [rust-v0.4.0] - 2026-12-19
+
+### Features
+
+- Build variants as shared stages with a shared cache (ci)
+
 ## [rust-v0.3.1] - 2026-12-18
 
 ### Bug Fixes
