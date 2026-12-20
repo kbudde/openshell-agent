@@ -13,6 +13,8 @@
     },
   ],
   // Generated files: rendered Dockerfiles and mise lock data.
+  // The mise manager reads the root and every layers/<name>/mise.toml; the
+  // custom manager below handles the remaining pinned ARGs in Dockerfiles.
   ignorePaths: ["build/**", ".mise/**"],
   customManagers: [
     {

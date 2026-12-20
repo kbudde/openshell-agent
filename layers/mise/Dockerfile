@@ -22,4 +22,8 @@ RUN set -eux; \
     esac; \
     chown -R 1000:1000 /sandbox
 
+# Keep the system shims on PATH for non-login shells (sandbox exec). Login
+# shells additionally activate mise for the workspace tools.
+ENV PATH=/usr/local/share/mise/shims:${PATH}
+
 USER 1000:1000

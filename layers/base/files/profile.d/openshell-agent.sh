@@ -12,7 +12,6 @@ path_prepend() {
 }
 
 path_prepend "$HOME/.local/bin"
-path_prepend /usr/local/go/bin
 path_prepend "${GOPATH:-$HOME/go}/bin"
 path_prepend "${CARGO_HOME:-$HOME/.cargo}/bin"
 export PATH

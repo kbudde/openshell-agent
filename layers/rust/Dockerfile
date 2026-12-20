@@ -3,12 +3,10 @@
 # The toolchain lives in /usr/local/rustup; RUSTUP_HOME and CARGO_HOME are
 # exported by /etc/profile.d/openshell-agent.sh. CARGO_HOME here is only a
 # throwaway install directory: at runtime the cargo cache is in the workspace.
+# cargo-audit and cargo-deny come from mise.toml through
+# scripts/mise-install.sh.
 # renovate: datasource=github-releases depName=rust-lang/rust
 ARG RUST_VERSION=1.100.1
-# renovate: datasource=crate depName=cargo-audit
-ARG CARGO_AUDIT_VERSION=0.23.0
-# renovate: datasource=crate depName=cargo-deny
-ARG CARGO_DENY_VERSION=0.22.3
 ARG APT_MIRROR=archive.ubuntu.com
 ARG TARGETARCH
 
@@ -52,16 +50,17 @@ RUN set -eux; \
 
 # cargo-audit (RustSec advisories) and cargo-deny (licenses/bans/advisories),
 # mirroring the setup-infra skill's Rust reference and golangci-lint's role in
-# the Go layer.
-RUN set -eux; \
-    export RUSTUP_HOME=/usr/local/rustup CARGO_HOME=/tmp/cargo-home PATH="/tmp/cargo-home/bin:${PATH}"; \
-    cargo install --locked --root /usr/local cargo-audit --version "${CARGO_AUDIT_VERSION}"; \
-    cargo install --locked --root /usr/local cargo-deny --version "${CARGO_DENY_VERSION}"
+# the Go layer. mise downloads prebuilt binaries instead of compiling them.
+COPY layers/rust/mise.toml /tmp/mise/rust/mise.toml
+COPY scripts/mise-install.sh /tmp/mise/mise-install.sh
+RUN bash /tmp/mise/mise-install.sh /tmp/mise/rust
 
 # Link the real toolchain binaries into /usr/local/bin (relative links, so
 # rustc & friends find their sysroot without RUSTUP_HOME being set), keep the
 # rustup proxy for `rustup target/component add`, and drop the download cache.
 RUN set -eux; \
+    export MISE_DATA_DIR=/usr/local/share/mise; \
+    export PATH="${MISE_DATA_DIR}/shims:${PATH}"; \
     tc_bin=$(echo /usr/local/rustup/toolchains/*/bin); \
     tc_rel=${tc_bin#/usr/local/}; \
     cp /tmp/cargo-home/bin/rustup /usr/local/bin/rustup; \
@@ -72,7 +71,7 @@ RUN set -eux; \
     rm -rf /usr/local/rustup/downloads /usr/local/rustup/tmp /tmp/cargo-home; \
     v=$("$tc_bin/rustc" --version); case "$v" in "rustc ${RUST_VERSION} "*) ;; *) echo "unexpected rustc: $v" >&2; exit 1 ;; esac; \
     v=$("$tc_bin/cargo" --version); case "$v" in "cargo ${RUST_VERSION} "*) ;; *) echo "unexpected cargo: $v" >&2; exit 1 ;; esac; \
-    v=$(/usr/local/bin/cargo-audit --version); case "$v" in "cargo-audit ${CARGO_AUDIT_VERSION}"*) ;; *) echo "unexpected cargo-audit: $v" >&2; exit 1 ;; esac; \
-    v=$(/usr/local/bin/cargo-deny --version); case "$v" in "cargo-deny ${CARGO_DENY_VERSION}"*) ;; *) echo "unexpected cargo-deny: $v" >&2; exit 1 ;; esac
+    cargo-audit --version; \
+    cargo-deny --version
 
 USER 1000:1000

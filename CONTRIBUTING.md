@@ -43,19 +43,35 @@ variants:
 ## Adding a layer
 
 1. Create `layers/<name>/Dockerfile` as a fragment:
-   - No `FROM` line; the fragment is appended to the variant's Dockerfile.
-   - Pin every external version in an `ARG` at the top and reference the `ARG`
+   - No `FROM` line; the fragment is appended to the variant's stage.
+   - Tools that mise provides belong in `layers/<name>/mise.toml` (see below),
+     not in an `ARG` + manual download.
+   - Pin remaining external versions in an `ARG` at the top with a
+     `# renovate: datasource=... depName=...` comment, and reference the `ARG`
      in the `RUN` steps.
    - Declare `ARG TARGETARCH` and branch on it when a download is
      architecture-specific, so `linux/amd64` and `linux/arm64` both build.
    - Never bake credentials, tokens or private URLs into a layer.
    - End the fragment with `USER 1000:1000` (the `base` fragment additionally
      sets the command and health check).
-2. Put files the fragment copies into `layers/<name>/files/`; copy them with
+2. For mise-provided tools, add `layers/<name>/mise.toml` and install it with:
+
+   ```dockerfile
+   COPY layers/<name>/mise.toml /tmp/mise/<name>/mise.toml
+   COPY scripts/mise-install.sh /tmp/mise/mise-install.sh
+   RUN bash /tmp/mise/mise-install.sh /tmp/mise/<name>
+   ```
+
+   `scripts/mise-install.sh` registers the tools in the system mise config,
+   installs prebuilt binaries where available, and `mise activate` exposes
+   them at runtime. Requires the `mise` layer to come first. Renovate updates
+   these files.
+
+3. Put files the fragment copies into `layers/<name>/files/`; copy them with
    `COPY --chown=1000:1000`.
-3. Add the layer to the `layers:` list of every variant that should include it
+4. Add the layer to the `layers:` list of every variant that should include it
    in `variants.yaml`.
-4. Render and build the affected variants (see below).
+5. Render and build the affected variants (see below).
 
 ## Adding a variant
 

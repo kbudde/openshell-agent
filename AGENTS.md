@@ -16,7 +16,7 @@ that are rendered into a Dockerfile per variant.
 ```text
 variants.yaml            variant matrix: registry, image, base image, variants
 feature.md               decisions and open requirements; update it when scope changes
-layers/<name>/           Dockerfile fragment + files/ copied into the image
+layers/<name>/           Dockerfile fragment, mise.toml tools + files/ copied into the image
 scripts/                 lib, render, build, discover, check-image, templates, version
 base/ ... full/          per-variant context.md and CHANGELOG.md
 profiles/                OpenShell provider profiles (YAML)

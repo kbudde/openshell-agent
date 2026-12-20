@@ -1,0 +1,6 @@
+# Tools of the rust layer, installed by scripts/mise-install.sh.
+# The Rust toolchain itself is installed with rustup in the Dockerfile.
+# Renovate updates the versions here.
+[tools]
+"aqua:rustsec/rustsec/cargo-audit" = "0.23.0"
+"aqua:EmbarkStudios/cargo-deny" = "0.22.3"

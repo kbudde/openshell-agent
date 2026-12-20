@@ -12,9 +12,9 @@ variants:
     description: OpenCode agent runtime with OpenShell configuration
     layers: [base]
   generic:
-    description: base plus AI tools, mise and the vendored agent skills
+    description: base plus mise, AI tools and the vendored agent skills
     extends: base
-    layers: [ai-tools, mise, skills]
+    layers: [mise, ai-tools, skills]
   go:
     description: generic plus the Go toolchain
     extends: generic

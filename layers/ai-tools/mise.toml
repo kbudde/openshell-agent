@@ -1,0 +1,7 @@
+# Tools of the ai-tools layer, installed by scripts/mise-install.sh.
+# Renovate updates the versions here.
+[tools]
+"aqua:astral-sh/uv" = "0.9.30"
+node = "22.20.0"
+"pypi:serena-agent" = "2.1.0"
+"npm:skills" = "1.11.0"
