@@ -354,6 +354,8 @@
 - Publish only on version bump - (implemented)
 - Publish list from the pushed tag range - (implemented)
 - Shared-stage builds via buildx bake - (implemented)
+- Native per-platform runners (amd64 + arm64) - (implemented)
+- Multi-arch manifest merge - (implemented)
 - Nightly rebuild - (implemented)
 - Trivy image scan on publish - (implemented)
 - SBOM artifact on publish - (implemented)

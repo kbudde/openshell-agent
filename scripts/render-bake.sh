@@ -5,8 +5,10 @@
 #     scripts/render-bake.sh > build/docker-bake.json
 #
 # Each target is a variant stage of build/Dockerfile, so bake builds shared
-# stages once. Every target reads and writes the same GHA cache scope, so a
-# variant can reuse layers cached by any other variant across runs.
+# stages once. PLATFORM limits a run to one platform (the native per-platform
+# CI jobs) and makes publish targets push by digest; a later merge job combines
+# those manifests. Cache scopes are per platform because cached layers are
+# platform-specific.
 set -euo pipefail
 # shellcheck disable=SC1091
 source "$(dirname "$0")/lib.sh"
@@ -16,14 +18,20 @@ require jq
 variants="${VARIANTS:?VARIANTS is required}"
 publish="${PUBLISH:-[]}"
 event="${EVENT_NAME:-push}"
+platform="${PLATFORM:-}"
 
 platforms="linux/amd64,linux/arm64"
-if [ "$event" = "pull_request" ]; then
+if [ -n "$platform" ]; then
+	platforms="$platform"
+elif [ "$event" = "pull_request" ]; then
 	platforms="linux/amd64"
 fi
 
 ref="$(image_ref)"
-shared_scope="${CACHE_SCOPE:-$(matrix_field image)}"
+scope="${CACHE_SCOPE:-$(matrix_field image)}"
+if [ -n "$platform" ]; then
+	scope+="-${platform##*/}"
+fi
 
 versions="{}"
 for variant in $(jq -r '.[]' <<<"$variants"); do
@@ -37,7 +45,8 @@ jq -n \
 	--argjson versions "$versions" \
 	--arg ref "$ref" \
 	--arg platforms "$platforms" \
-	--arg scope "$shared_scope" '
+	--arg scope "$scope" \
+	--arg platform "$platform" '
   {
     target: (
       reduce $variants[] as $v ({};
@@ -50,10 +59,16 @@ jq -n \
             "cache-from": ["type=gha,scope=\($scope)"],
             "cache-to": ["type=gha,mode=max,scope=\($scope)"],
           }
-          + (if ($publish | index($v)) then {
-              tags: ["\($ref):\($v)", "\($ref):\($v)-v\($versions[$v])"],
-              output: ["type=registry"],
-            } else {
+          + (if ($publish | index($v)) then
+              if $platform != "" then {
+                # Per-platform jobs push by digest; the merge job assembles
+                # the multi-arch manifest from both digests.
+                output: ["type=image,name=\($ref),push-by-digest=true,name-canonical=true,push=true"],
+              } else {
+                tags: ["\($ref):\($v)", "\($ref):\($v)-v\($versions[$v])"],
+                output: ["type=registry"],
+              } end
+            else {
               output: ["type=cacheonly"],
             } end))
         })

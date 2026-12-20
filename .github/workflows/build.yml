@@ -58,14 +58,24 @@ jobs:
         run: scripts/plan-builds.sh
 
   build:
-    name: Build
+    name: Build ${{ matrix.arch }}
     needs: plan
     if: needs.plan.outputs.variants != '[]'
-    runs-on: ubuntu-latest
-    timeout-minutes: 240
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
     permissions:
       contents: read
       packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+            platform: linux/amd64
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            platform: linux/arm64
     steps:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -78,9 +88,6 @@ jobs:
         with:
           # A publishing workflow must not consume caches writable by PRs.
           cache: false
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
       - name: Set up Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -98,20 +105,72 @@ jobs:
           VARIANTS: ${{ needs.plan.outputs.variants }}
           PUBLISH: ${{ needs.plan.outputs.publish }}
           EVENT_NAME: ${{ github.event_name }}
+          PLATFORM: ${{ matrix.platform }}
         run: |
           scripts/render-dockerfiles.sh
           scripts/render-bake.sh > build/docker-bake.json
 
       # All variants are stages of one multi-stage Dockerfile, so bake builds
-      # every shared layer once instead of once per variant.
+      # every shared layer once instead of once per variant. Each platform
+      # builds natively on its runner.
       - name: Build variants
         run: |
           docker buildx bake --print --file build/docker-bake.json >/dev/null
-          docker buildx bake --file build/docker-bake.json
+          docker buildx bake --file build/docker-bake.json \
+            --metadata-file "build/metadata-${{ matrix.arch }}.json"
+
+      - name: Upload platform metadata
+        if: needs.plan.outputs.publish != '[]'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: metadata-${{ matrix.arch }}
+          path: build/metadata-${{ matrix.arch }}.json
+          if-no-files-found: error
+          retention-days: 1
+
+  merge:
+    name: Merge manifests
+    needs: [plan, build]
+    if: needs.plan.outputs.publish != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Install tools
+        uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+        with:
+          cache: false
+
+      - name: Download platform metadata
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: metadata-*
+          path: build
+          merge-multiple: true
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Merge per-platform manifests
+        env:
+          PUBLISH: ${{ needs.plan.outputs.publish }}
+        run: scripts/merge-manifests.sh build/metadata-amd64.json build/metadata-arm64.json
 
   scan:
     name: Scan ${{ matrix.variant }}
-    needs: [plan, build]
+    needs: [plan, merge]
     if: needs.plan.outputs.publish != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 60
