@@ -4,6 +4,16 @@ All notable changes to this variant are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the versions use
 [Semantic Versioning](https://semver.org/).
 
+## [go-v0.6.0] - 2026-12-20
+
+### Features
+
+- Install layer tools from per-layer mise.toml (mise)
+
+### Refactor
+
+- Install mise in base and manage opencode with it (layers)
+
 ## [go-v0.5.0] - 2026-12-20
 
 ### Features
