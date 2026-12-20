@@ -4,6 +4,12 @@ All notable changes to this variant are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the versions use
 [Semantic Versioning](https://semver.org/).
 
+## [base-v0.5.0] - 2026-12-20
+
+### Features
+
+- Build each platform on its native runner (ci)
+
 ## [base-v0.4.1] - 2026-12-20
 
 ### Bug Fixes
