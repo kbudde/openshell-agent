@@ -4,6 +4,12 @@ All notable changes to this variant are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the versions use
 [Semantic Versioning](https://semver.org/).
 
+## [full-v0.6.1] - 2026-12-20
+
+### Miscellaneous
+
+- Bump dependencies (deps)
+
 ## [full-v0.6.0] - 2026-12-20
 
 ### Features
