@@ -52,7 +52,7 @@ jq -n \
           }
           + (if ($publish | index($v)) then {
               tags: ["\($ref):\($v)", "\($ref):\($v)-v\($versions[$v])"],
-              push: true,
+              output: ["type=registry"],
             } else {
               output: ["type=cacheonly"],
             } end))
