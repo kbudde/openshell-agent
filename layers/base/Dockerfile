@@ -1,5 +1,5 @@
 # renovate: datasource=github-releases depName=jdx/mise extractVersion=^v(?<version>.*)$
-ARG MISE_VERSION=2026.12.7
+ARG MISE_VERSION=2026.12.9
 ARG APT_MIRROR=archive.ubuntu.com
 ARG TARGETARCH
 

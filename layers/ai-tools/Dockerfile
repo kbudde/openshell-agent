@@ -4,7 +4,7 @@
 # system-wide by scripts/mise-install.sh. archify is distributed through the
 # skills CLI and keeps its version here.
 # renovate: datasource=github-tags depName=tt-a1i/archify
-ARG ARCHIFY_VERSION=v3.3.5
+ARG ARCHIFY_VERSION=v3.4.0
 
 USER root
 
