@@ -4,6 +4,12 @@ All notable changes to this variant are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/) and the versions use
 [Semantic Versioning](https://semver.org/).
 
+## [generic-v0.4.1] - 2026-12-20
+
+### Bug Fixes
+
+- Push bake targets through a registry output (ci)
+
 ## [generic-v0.4.0] - 2026-12-19
 
 ### Features
