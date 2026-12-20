@@ -1,0 +1,4 @@
+# Tools of the base layer, installed by scripts/mise-install.sh.
+# Renovate updates the versions here.
+[tools]
+"aqua:anomalyco/opencode" = "2.6.4"

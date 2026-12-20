@@ -24,7 +24,7 @@
 - GPU support - (not planned)
 - Standard labels: variant, version, source - (decided)
 - Variant names: base, generic, go, rust, full - (decided)
-- `generic` = base + mise + ai-tools + skills - (decided)
+- `generic` = base + ai-tools + skills - (decided)
 - `go` and `rust` build on `generic` - (decided)
 - `full` = generic + go + rust - (decided)
 - Variant matrix in a repo file shared by mise and CI - (decided)
@@ -145,7 +145,7 @@
 
 ### mise-mixin
 
-- mise 2026.12.3 → mise layer - (implemented)
+- mise 2026.12.7 → base layer - (implemented)
 - Workspace tool install → baked at build; optional install preset - (decided)
 - Install-phase network → optional `mise-install` preset - (decided)
 - Shell integration via `/etc/profile.d` - (implemented)
@@ -189,7 +189,7 @@
 - Generated FROM chain - (decided)
 - Variant matrix file drives mise and CI - (decided)
 - Variant matrix: `variants.yaml` - (decided)
-- `generic` = base + mise + ai-tools + skills - (decided)
+- `generic` = base + ai-tools + skills - (decided)
 - `go` = generic + go - (decided)
 - `rust` = generic + rust - (decided)
 - `full` = generic + go + rust - (decided)

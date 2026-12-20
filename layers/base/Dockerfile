@@ -1,6 +1,7 @@
-# renovate: datasource=github-releases depName=anomalyco/opencode extractVersion=^v(?<version>.*)$
-ARG OPENCODE_VERSION=2.6.4
+# renovate: datasource=github-releases depName=jdx/mise extractVersion=^v(?<version>.*)$
+ARG MISE_VERSION=2026.12.7
 ARG APT_MIRROR=archive.ubuntu.com
+ARG TARGETARCH
 
 USER root
 
@@ -28,6 +29,23 @@ RUN set -eux; \
       xz-utils; \
     rm -rf /var/lib/apt/lists/*
 
+# mise is a single self-contained binary. The musl build is static, so it runs
+# unchanged on glibc and musl base images. It provides the tools of this and
+# every child layer.
+RUN set -eux; \
+    case "${TARGETARCH}" in \
+      amd64) mise_arch=x64 ;; \
+      arm64) mise_arch=arm64 ;; \
+      *) echo "unsupported TARGETARCH: ${TARGETARCH}" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL -o /usr/local/bin/mise \
+      "https://github.com/jdx/mise/releases/download/v${MISE_VERSION}/mise-v${MISE_VERSION}-linux-${mise_arch}-musl"; \
+    chmod 0755 /usr/local/bin/mise; \
+    case "$(mise --version)" in \
+      "${MISE_VERSION}"*) ;; \
+      *) echo "mise --version does not start with ${MISE_VERSION}" >&2; exit 1 ;; \
+    esac
+
 # Workload identity: reuse uid/gid 1000 when the base image has one. The home
 # is the workspace because OpenShell mounts the persistent volume there and
 # runs the workload with HOME=/sandbox.
@@ -52,27 +70,18 @@ RUN set -eux; \
     chown 1000:1000 /sandbox
 
 ENV HOME=/sandbox \
-    PATH=/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin \
+    PATH=/usr/local/share/mise/shims:/usr/local/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin \
     OPENCODE_CONFIG_DIR=/sandbox/.config/opencode \
     XDG_DATA_HOME=/sandbox/.local/share \
     XDG_CACHE_HOME=/sandbox/.cache \
     XDG_STATE_HOME=/sandbox/.local/state
 
-# OpenCode is installed into a throwaway HOME and copied to /usr/local so it
-# stays visible (read-only) under the sandbox filesystem policy.
-USER agent
-RUN set -eux; \
-    export HOME=/tmp/opencode-install; \
-    mkdir -p "$HOME"; \
-    curl -fsSL https://opencode.ai/v2/install -o /tmp/opencode-install.sh; \
-    bash /tmp/opencode-install.sh --version "${OPENCODE_VERSION}" --no-modify-path; \
-    rm -f /tmp/opencode-install.sh
-
-USER root
-RUN set -eux; \
-    install -m 0755 /tmp/opencode-install/.opencode/bin/opencode /usr/local/bin/opencode; \
-    rm -rf /tmp/opencode-install; \
-    opencode --version
+# Tools of this layer. mise installs them system-wide, so they stay visible
+# (read-only) under the sandbox filesystem policy.
+COPY layers/base/mise.toml /tmp/mise/base/mise.toml
+COPY scripts/mise-install.sh /tmp/mise/mise-install.sh
+RUN bash /tmp/mise/mise-install.sh /tmp/mise/base
+RUN set -eux; opencode --version
 
 COPY --chown=1000:1000 layers/base/files/opencode.json /sandbox/.config/opencode/opencode.json
 COPY --chown=1000:1000 layers/base/files/AGENTS.md /sandbox/.config/opencode/AGENTS.md
